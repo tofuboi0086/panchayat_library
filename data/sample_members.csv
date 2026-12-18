@@ -1,0 +1,17 @@
+# SAMPLE DATA (FICTIONAL MEMBERS FOR PROTOTYPE DEMO) - Replace with real Panchayat records during deployment.
+id,name,ageGroup,gender,group,joinedOn
+M-001,Asha Devi (Sample),31-60,Female,Homemaker,2026-06-10
+M-002,Ramesh Gowda (Sample),31-60,Male,Farmer,2026-06-12
+M-003,Kavya S (Sample),15-30,Female,Student,2026-06-18
+M-004,Mahesh Babu (Sample),15-30,Male,Student,2026-06-22
+M-005,Lakshmi Bai (Sample),above 60,Female,Senior citizen,2026-07-01
+M-006,Prakash Rao (Sample),31-60,Male,Worker,2026-07-08
+M-007,Ananya R (Sample),under 15,Female,Student,2026-07-15
+M-008,Kiran Kumar (Sample),under 15,Male,Student,2026-07-20
+M-009,Savitha M (Sample),31-60,Female,Farmer,2026-08-03
+M-010,Nagaraj P (Sample),above 60,Male,Senior citizen,2026-08-14
+M-011,Divya K (Sample),15-30,Female,Student,2026-08-25
+M-012,Suresh N (Sample),31-60,Male,Worker,2026-09-05
+M-013,Meena Kumari (Sample),31-60,Female,Homemaker,2026-09-18
+M-014,Darshan V (Sample),15-30,Male,Farmer,2026-10-02
+M-015,Rekha T (Sample),15-30,Female,Other,2026-10-12

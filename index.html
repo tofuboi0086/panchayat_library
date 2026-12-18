@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gram Library Manager</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1 id="header-lib-name">Gram Library Manager</h1>
+        <p id="header-panchayat-name" class="subtitle">Gram Panchayat Hybrid Library</p>
+      </div>
+      <div class="header-actions">
+        <span id="sample-badge" class="badge badge-warn" hidden>SAMPLE DATA</span>
+        <button id="lang-toggle" type="button" class="btn btn-secondary">ಕನ್ನಡ / EN</button>
+      </div>
+    </div>
+
+    <!-- Main tab navigation -->
+    <nav class="main-nav" aria-label="Main sections">
+      <button type="button" class="nav-btn active" data-tab="dashboard" data-i18n="nav_dashboard">Dashboard</button>
+      <button type="button" class="nav-btn" data-tab="catalogue" data-i18n="nav_catalogue">Catalogue</button>
+      <button type="button" class="nav-btn" data-tab="members" data-i18n="nav_members">Members</button>
+      <button type="button" class="nav-btn" data-tab="circulation" data-i18n="nav_circulation">Issue / Return</button>
+      <button type="button" class="nav-btn" data-tab="visits" data-i18n="nav_visits">Visits</button>
+      <button type="button" class="nav-btn" data-tab="sessions" data-i18n="nav_sessions">Sessions</button>
+      <button type="button" class="nav-btn" data-tab="accessibility" data-i18n="nav_accessibility">Accessibility</button>
+      <button type="button" class="nav-btn" data-tab="reports" data-i18n="nav_reports">Reports / Export</button>
+      <button type="button" class="nav-btn" data-tab="settings" data-i18n="nav_settings">Settings &amp; About</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="sample-banner" class="notice notice-warn" hidden>
+      <strong>SAMPLE DATA MODE:</strong> You are viewing fictional sample records for demonstration. Use <em>Reports / Export</em> to clear data or load your own CSV/JSON.
+    </div>
+    <div id="status-message" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <section id="tab-dashboard" class="tab-panel"></section>
+    <section id="tab-catalogue" class="tab-panel" hidden></section>
+    <section id="tab-members" class="tab-panel" hidden></section>
+    <section id="tab-circulation" class="tab-panel" hidden></section>
+    <section id="tab-visits" class="tab-panel" hidden></section>
+    <section id="tab-sessions" class="tab-panel" hidden></section>
+    <section id="tab-accessibility" class="tab-panel" hidden></section>
+    <section id="tab-reports" class="tab-panel" hidden></section>
+    <section id="tab-settings" class="tab-panel" hidden></section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Gram Library Manager &bull; Offline Student Prototype (ECE 2nd Year, RNSIT Bengaluru)</p>
+  </footer>
+
+  <!-- Plain script tags so the app works over file:// as well as GitHub Pages -->
+  <script src="js/storage.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/catalogue.js"></script>
+  <script src="js/members.js"></script>
+  <script src="js/circulation.js"></script>
+  <script src="js/visits.js"></script>
+  <script src="js/sessions.js"></script>
+  <script src="js/accessibility.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

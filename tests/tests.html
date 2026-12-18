@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gram Library Manager - Automated Tests</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Gram Library Manager &mdash; Automated Tests</h1>
+        <p class="subtitle">Core logic verification (runs offline in the browser)</p>
+      </div>
+      <div class="header-actions">
+        <a href="../index.html" class="btn btn-secondary">Back to App</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="test-summary" class="notice">Running checks...</div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Test Case</th><th>Status</th><th>Details</th></tr>
+        </thead>
+        <tbody id="test-rows"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Load core modules under test -->
+  <script src="../js/storage.js"></script>
+  <script src="../js/catalogue.js"></script>
+  <script src="../js/members.js"></script>
+  <script src="../js/circulation.js"></script>
+  <script src="../js/visits.js"></script>
+  <script src="../js/sessions.js"></script>
+  <script src="../js/accessibility.js"></script>
+  <script src="../js/dashboard.js"></script>
+
+  <script>
+    (function () {
+      var results = [];
+
+      function assert(condition, message) {
+        if (!condition) throw new Error(message || "Assertion failed");
+      }
+
+      function test(name, fn) {
+        try {
+          fn();
+          results.push({ name: name, pass: true, detail: "OK" });
+        } catch (err) {
+          results.push({ name: name, pass: false, detail: err.message });
+        }
+      }
+
+      function makeFixture() {
+        var data = GPL.storage.createEmptyData();
+        GPL.catalogue.addBook(data, {
+          id: "GPL-0001", title: "Malgudi Days", author: "R. K. Narayan",
+          subject: "Stories and Novels", language: "English", shelf: "A-1", copies: 2
+        });
+        GPL.catalogue.addBook(data, {
+          id: "GPL-0002", title: "Ragi Cultivation Guide", author: "Extension Team",
+          subject: "Agriculture", language: "Kannada", shelf: "D-1", copies: 1
+        });
+        GPL.members.addMember(data, {
+          id: "M-001", name: "Asha Devi", ageGroup: "31-60",
+          gender: "Female", group: "Homemaker", joinedOn: "2026-06-01"
+        });
+        GPL.members.addMember(data, {
+          id: "M-002", name: "Ramesh", ageGroup: "31-60",
+          gender: "Male", group: "Farmer", joinedOn: "2026-06-01"
+        });
+        return data;
+      }
+
+      test("1. Search book by title", function () {
+        var d = makeFixture();
+        var hits = GPL.catalogue.filterBooks(d.books, { query: "malgudi" });
+        assert(hits.length === 1 && hits[0].id === "GPL-0001", "Expected Malgudi Days");
+      });
+
+      test("2. Search book by author", function () {
+        var d = makeFixture();
+        var hits = GPL.catalogue.filterBooks(d.books, { query: "narayan" });
+        assert(hits.length === 1 && hits[0].id === "GPL-0001", "Expected R. K. Narayan book");
+      });
+
+      test("3. Search book by subject", function () {
+        var d = makeFixture();
+        var hits = GPL.catalogue.filterBooks(d.books, { query: "agriculture" });
+        assert(hits.length === 1 && hits[0].id === "GPL-0002", "Expected Agriculture book");
+      });
+
+      test("4. Add book auto-generates next accession ID and availability", function () {
+        var d = makeFixture();
+        var added = GPL.catalogue.addBook(d, {
+          title: "First Aid Basics", author: "Health Series",
+          subject: "Health", language: "Kannada", copies: 3
+        });
+        assert(added.id === "GPL-0003", "Expected GPL-0003, got " + added.id);
+        assert(added.available === 3, "Available copies should equal 3");
+      });
+
+      test("5. Delete book removes it when no copy is issued", function () {
+        var d = makeFixture();
+        GPL.catalogue.deleteBook(d, "GPL-0002");
+        assert(d.books.length === 1, "Book count should be 1 after delete");
+      });
+
+      test("6. Cannot delete book while a copy is currently issued", function () {
+        var d = makeFixture();
+        GPL.circulation.issueBook(d, "M-001", "GPL-0002", "2026-12-01");
+        var blocked = false;
+        try { GPL.catalogue.deleteBook(d, "GPL-0002"); } catch (e) { blocked = true; }
+        assert(blocked, "Deleting an issued book must throw");
+      });
+
+      test("7. Cannot issue book when available copies are 0", function () {
+        var d = makeFixture();
+        GPL.circulation.issueBook(d, "M-001", "GPL-0002", "2026-12-01");
+        var blocked = false;
+        try { GPL.circulation.issueBook(d, "M-002", "GPL-0002", "2026-12-01"); } catch (e) { blocked = true; }
+        assert(blocked, "Issuing with 0 copies available must throw");
+      });
+
+      test("8. Enforce max-books limit per member (default 2)", function () {
+        var d = makeFixture();
+        GPL.catalogue.addBook(d, {
+          id: "GPL-0003", title: "Dairy Care", author: "Extension Team",
+          subject: "Dairy and Animal Husbandry", language: "Kannada", copies: 1
+        });
+        GPL.circulation.issueBook(d, "M-001", "GPL-0001", "2026-12-01");
+        GPL.circulation.issueBook(d, "M-001", "GPL-0002", "2026-12-01");
+        var blocked = false;
+        try { GPL.circulation.issueBook(d, "M-001", "GPL-0003", "2026-12-01"); } catch (e) { blocked = true; }
+        assert(blocked, "3rd active book for same member must be blocked");
+      });
+
+      test("9. Due date calculation uses loanDays (14 days)", function () {
+        var due = GPL.circulation.calculateDueDate("2026-12-01", 14);
+        assert(due === "2026-12-15", "Expected 2026-12-15, got " + due);
+      });
+
+      test("10. Overdue detection and days-late calculation", function () {
+        var d = makeFixture();
+        GPL.circulation.issueBook(d, "M-001", "GPL-0001", "2026-12-01"); // due 2026-12-15
+        var overdue = GPL.circulation.getOverdueLoans(d, "2026-12-18");
+        assert(overdue.length === 1, "Expected 1 overdue loan");
+        assert(GPL.circulation.getDaysLate(overdue[0].dueOn, "2026-12-18") === 3, "Expected 3 days late");
+      });
+
+      test("11. Returning a book marks returnedOn and restores availability", function () {
+        var d = makeFixture();
+        var loan = GPL.circulation.issueBook(d, "M-001", "GPL-0002", "2026-12-01");
+        assert(d.books[1].available === 0, "Available should drop to 0");
+        GPL.circulation.returnBook(d, loan.id, "2026-12-05");
+        assert(loan.returnedOn === "2026-12-05", "returnedOn should be set");
+        assert(d.books[1].available === 1, "Available should return to 1");
+      });
+
+      test("12. CSV export and import round trip preserves commas and quotes", function () {
+        var d = makeFixture();
+        GPL.catalogue.addBook(d, {
+          id: "GPL-0003", title: 'Farming, Soil & "Water" Guide',
+          author: "Extension, Team", subject: "Agriculture", language: "Kannada", shelf: "D-2", copies: 2
+        });
+        var cols = ["id", "title", "author", "subject", "language", "shelf", "copies", "available"];
+        var csv = GPL.storage.toCSV(d.books, cols);
+        var parsed = GPL.storage.parseCSV(csv);
+        assert(parsed.length === 3, "Expected 3 parsed rows");
+        assert(parsed[2].title === 'Farming, Soil & "Water" Guide', "Title did not round-trip");
+        assert(parsed[2].author === "Extension, Team", "Author did not round-trip");
+      });
+
+      test("13. JSON backup export and import round trip", function () {
+        var d = makeFixture();
+        var json = GPL.storage.exportJSON(d);
+        var restored = GPL.storage.importJSON(json);
+        assert(restored.books.length === 2 && restored.members.length === 2, "JSON round trip mismatch");
+      });
+
+      test("14. Impact indicator: Women's share of visits and loans", function () {
+        var d = makeFixture();
+        GPL.circulation.issueBook(d, "M-001", "GPL-0001", "2026-12-10"); // Female
+        GPL.circulation.issueBook(d, "M-002", "GPL-0002", "2026-12-10"); // Male
+        GPL.visits.logVisit(d, { date: "2026-12-10", slot: "Evening", group: "Homemaker", gender: "Female" });
+        GPL.visits.logVisit(d, { date: "2026-12-10", slot: "Morning", group: "Farmer", gender: "Male" });
+        var stats = GPL.dashboard.computeDashboardStats(d, "2026-12-10");
+        assert(stats.womenVisitSharePct === 50, "Expected 50% women visits, got " + stats.womenVisitSharePct);
+        assert(stats.womenLoanSharePct === 50, "Expected 50% women loans, got " + stats.womenLoanSharePct);
+        assert(stats.womenCombinedSharePct === 50, "Expected 50% combined, got " + stats.womenCombinedSharePct);
+      });
+
+      test("15. Impact indicator: Evening visits share", function () {
+        var d = makeFixture();
+        GPL.visits.logVisit(d, { date: "2026-12-10", slot: "Evening", group: "Worker", gender: "Female" });
+        GPL.visits.logVisit(d, { date: "2026-12-10", slot: "Evening", group: "Student", gender: "Male" });
+        GPL.visits.logVisit(d, { date: "2026-12-10", slot: "Evening", group: "Farmer", gender: "Male" });
+        GPL.visits.logVisit(d, { date: "2026-12-10", slot: "Morning", group: "Student", gender: "Female" });
+        var stats = GPL.dashboard.computeDashboardStats(d, "2026-12-10");
+        assert(stats.eveningVisitSharePct === 75, "Expected 75% evening visits, got " + stats.eveningVisitSharePct);
+      });
+
+      test("16. Accessibility checklist score and missing summary", function () {
+        var d = makeFixture();
+        d.accessibility.ramp = true;
+        d.accessibility.lighting = true;
+        var summary = GPL.accessibility.computeAccessibilitySummary(d.accessibility);
+        assert(summary.score === 2 && summary.total === 10, "Expected 2/10");
+        assert(summary.missingItems.length === 8, "Expected 8 missing items");
+      });
+
+      var passed = results.filter(function (r) { return r.pass; }).length;
+      var summaryEl = document.getElementById("test-summary");
+      summaryEl.textContent = "Passed " + passed + " of " + results.length + " checks.";
+      summaryEl.className = passed === results.length ? "notice" : "notice notice-error";
+
+      var tbody = document.getElementById("test-rows");
+      tbody.innerHTML = results.map(function (r, idx) {
+        var badge = r.pass
+          ? '<span class="badge badge-ok">PASS</span>'
+          : '<span class="badge badge-danger">FAIL</span>';
+        return '<tr><td>' + (idx + 1) + '</td><td>' + GPL.escapeHTML(r.name) + '</td><td>' + badge + '</td><td>' + GPL.escapeHTML(r.detail) + '</td></tr>';
+      }).join("");
+    })();
+  </script>
+</body>
+</html>
